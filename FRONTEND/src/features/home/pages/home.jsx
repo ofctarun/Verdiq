@@ -397,6 +397,8 @@ const FOOTER_COLUMNS = [
   },
 ]
 
+const LOADER_LETTERS = ['V', 'E', 'R', 'D', 'I', 'Q']
+
 const HERO_WORDS = ['Ask', 'anything.', 'Get', 'answers,', 'not']
 const SCRAMBLE_WORD = 'links.'
 const SCRAMBLE_CHARS = 'abcdefghijklmnopqrstuvwxyz'
@@ -729,7 +731,7 @@ const Home = () => {
   useEffect(() => {
     if (!introLoading) return
 
-    const LOADER_DURATION = 1500
+    const LOADER_DURATION = 2700
     let frameId
     let startTime
 
@@ -753,13 +755,23 @@ const Home = () => {
   }, [])
 
   useEffect(() => {
-    document.body.style.overflow = introLoading ? 'hidden' : ''
+    if (introLoading) {
+      window.scrollTo(0, 0)
+      document.documentElement.style.overflow = 'hidden'
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.documentElement.style.overflow = ''
+      document.body.style.overflow = ''
+    }
     return () => {
+      document.documentElement.style.overflow = ''
       document.body.style.overflow = ''
     }
   }, [introLoading])
 
   useEffect(() => {
+    if (introLoading) return
+
     const lenis = new Lenis({
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -777,7 +789,7 @@ const Home = () => {
       cancelAnimationFrame(rafId)
       lenis.destroy()
     }
-  }, [])
+  }, [introLoading])
 
   useEffect(() => {
     const el = footerRef.current
@@ -815,22 +827,65 @@ const Home = () => {
             exit={{ opacity: 0, transition: { duration: 0.6, ease: EASE } }}
             className="fixed inset-0 z-100 flex flex-col items-center justify-center bg-black text-white"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="flex h-12 w-12 items-center justify-center rounded-lg bg-white text-xl font-black text-black"
-            >
-              V
-            </motion.div>
-            <p className="mt-7 font-mono text-sm tracking-widest text-neutral-400">{loadProgress}%</p>
-            <div className="mt-4 h-px w-40 overflow-hidden bg-white/15">
-              <motion.div
-                className="h-full bg-white"
-                style={{ width: `${loadProgress}%` }}
-                transition={{ ease: 'linear' }}
-              />
-            </div>
+            {(() => {
+              const activeHop = Math.min(
+                LOADER_LETTERS.length - 1,
+                Math.floor((loadProgress / 100) * LOADER_LETTERS.length)
+              )
+              return (
+                <div className="relative flex items-end select-none">
+                  {/* Spongy ball jumping along the top of VERDIQ */}
+                  <motion.div
+                    initial={{ left: `${(0.5 / LOADER_LETTERS.length) * 100}%` }}
+                    animate={{ left: `${((activeHop + 0.5) / LOADER_LETTERS.length) * 100}%` }}
+                    transition={{ duration: 0.42, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute -top-6 -translate-x-1/2 sm:-top-9"
+                  >
+                    <motion.div
+                      key={activeHop}
+                      initial={{ y: 0, scaleX: 1.15, scaleY: 0.85 }}
+                      animate={{
+                        y: [0, -64, 8, 0],
+                        scaleX: [1.15, 0.82, 1.38, 1],
+                        scaleY: [0.85, 1.25, 0.66, 1],
+                      }}
+                      transition={{ duration: 0.42, times: [0, 0.45, 0.82, 1], ease: 'easeInOut' }}
+                      className="h-5 w-5 origin-bottom rounded-full bg-white shadow-[0_0_20px_rgba(255,255,255,0.7)] sm:h-7 sm:w-7"
+                    />
+                  </motion.div>
+
+                  {LOADER_LETTERS.map((letter, i) => {
+                    const isHit = i === activeHop
+                    const isVisited = i <= activeHop
+                    return (
+                      <motion.span
+                        key={letter}
+                        animate={
+                          isHit
+                            ? {
+                                y: [0, 18, -5, 0],
+                                scaleY: [1, 0.78, 1.07, 1],
+                                scaleX: [1, 1.14, 0.95, 1],
+                              }
+                            : { y: 0, scaleY: 1, scaleX: 1 }
+                        }
+                        transition={{
+                          duration: 0.44,
+                          delay: isHit ? 0.22 : 0,
+                          times: [0, 0.35, 0.72, 1],
+                          ease: EASE,
+                        }}
+                        className={`inline-flex w-14 origin-bottom justify-center text-6xl font-black tracking-tight transition-colors duration-200 sm:w-24 sm:text-8xl lg:w-28 lg:text-9xl ${
+                          isVisited ? 'text-white' : 'text-white/30'
+                        }`}
+                      >
+                        {letter}
+                      </motion.span>
+                    )
+                  })}
+                </div>
+              )
+            })()}
           </motion.div>
         )}
       </AnimatePresence>
